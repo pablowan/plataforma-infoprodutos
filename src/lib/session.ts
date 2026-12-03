@@ -26,6 +26,7 @@ export const getCurrentProducer = cache(async () => {
       planStatus: true,
       mpUserId: true,
       mpAccessToken: true,
+      mpTokenExpiresAt: true,
       mpSubscriptionId: true,
       createdAt: true,
     },

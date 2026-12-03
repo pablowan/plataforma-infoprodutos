@@ -90,7 +90,7 @@ async function OverviewContent() {
           tone="warning"
           title="Conecte sua conta do Mercado Pago"
           action={
-            <Link href="/dashboard/mercado-pago" className={buttonStyles.primary}>
+            <Link href="/dashboard/integracoes" className={buttonStyles.primary}>
               Conectar agora
             </Link>
           }

@@ -27,7 +27,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Visão Geral", icon: HomeIcon, exact: true },
   { href: "/dashboard/produtos", label: "Meus Produtos", icon: BoxIcon },
   { href: "/dashboard/vendas", label: "Vendas", icon: ChartIcon },
-  { href: "/dashboard/mercado-pago", label: "Integração Mercado Pago", icon: LinkIcon },
+  { href: "/dashboard/integracoes", label: "Integração Mercado Pago", icon: LinkIcon },
   { href: "/dashboard/plano", label: "Meu Plano", icon: CrownIcon },
 ];
 
