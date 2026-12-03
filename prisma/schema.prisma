@@ -77,6 +77,8 @@ model Product {
   price        Decimal
   coverUrl     String?
   deliveryType DeliveryType @default(FILE_DOWNLOAD)
+  /// URL de entrega quando deliveryType = EXTERNAL_LINK
+  externalUrl  String?
   active       Boolean      @default(true)
   createdAt    DateTime     @default(now())
 

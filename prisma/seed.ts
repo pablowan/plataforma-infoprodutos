@@ -1,4 +1,3 @@
-import { randomBytes, scryptSync } from "node:crypto";
 import {
   ContentType,
   DeliveryType,
@@ -7,14 +6,9 @@ import {
   PrismaClient,
   UserRole,
 } from "@prisma/client";
+import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient();
-
-function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString("hex");
-  const derivedKey = scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${derivedKey}`;
-}
 
 async function main() {
   const freeProducer = await prisma.user.upsert({

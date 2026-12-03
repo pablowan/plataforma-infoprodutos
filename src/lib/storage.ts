@@ -44,6 +44,46 @@ export const ALLOWED_MIME_TYPES = new Set<string>([
 
 const DEFAULT_MAX_FILE_SIZE_MB = 100;
 
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".zip": "application/zip",
+  ".epub": "application/epub+zip",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".csv": "text/csv",
+  ".txt": "text/plain",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".mp3": "audio/mpeg",
+};
+
+/**
+ * Navegadores (especialmente no Windows) às vezes enviam MIME vazio ou genérico.
+ * Nesses casos inferimos o tipo pela extensão do arquivo.
+ */
+export function resolveMimeType(fileName: string, mimeType?: string | null): string {
+  const normalized = (mimeType ?? "").split(";")[0].trim().toLowerCase();
+  if (normalized && normalized !== "application/octet-stream") return normalized;
+  const ext = path.extname(fileName).toLowerCase();
+  return EXTENSION_MIME_MAP[ext] ?? (normalized || "application/octet-stream");
+}
+
+/**
+ * Extrai a chave de armazenamento de uma URL pública gerada pelo provider
+ * (`/uploads/<key>` localmente ou `<S3_PUBLIC_URL>/<key>` em produção).
+ */
+export function getStorageKeyFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (url.startsWith("/uploads/")) return url.slice("/uploads/".length);
+  const publicBase = process.env.S3_PUBLIC_URL?.replace(/\/+$/, "");
+  if (publicBase && url.startsWith(`${publicBase}/`)) return url.slice(publicBase.length + 1);
+  return null;
+}
+
 export function getMaxFileSizeBytes(): number {
   const configuredMb = Number(process.env.STORAGE_MAX_FILE_SIZE_MB);
   const mb =
@@ -140,13 +180,13 @@ function normalizeStorageKey(key: string): string {
 export class LocalStorageProvider implements StorageProvider {
   private readonly baseDir: string;
 
-  constructor(baseDir = path.resolve(process.cwd(), "public", "uploads")) {
-    this.baseDir = path.resolve(baseDir);
+  constructor(baseDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "uploads")) {
+    this.baseDir = path.resolve(/*turbopackIgnore: true*/ baseDir);
   }
 
   private resolveSafePath(key: string): string {
     const normalizedKey = normalizeStorageKey(key);
-    const targetPath = path.resolve(this.baseDir, normalizedKey);
+    const targetPath = path.resolve(/*turbopackIgnore: true*/ this.baseDir, normalizedKey);
     const basePrefix = this.baseDir.endsWith(path.sep)
       ? this.baseDir
       : `${this.baseDir}${path.sep}`;
