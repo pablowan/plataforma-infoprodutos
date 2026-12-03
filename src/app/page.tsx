@@ -7,6 +7,12 @@ export default function Home() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
         <Logo />
         <nav className="flex items-center gap-3 text-sm font-medium">
+          <Link
+            href="/minhas-compras"
+            className="hidden rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 sm:inline-block"
+          >
+            Minhas compras
+          </Link>
           <Link href="/login" className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">
             Entrar
           </Link>

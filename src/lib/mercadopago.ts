@@ -117,6 +117,14 @@ export function isMercadoPagoConfigured(): boolean {
   );
 }
 
+/**
+ * Retorna `true` enquanto as credenciais reais do Mercado Pago ainda forem placeholders,
+ * habilitando o Modo Simulação (Demo) para testes e apresentações locais.
+ */
+export function isMercadoPagoDemoMode(): boolean {
+  return !isMercadoPagoConfigured() || isPlaceholder(process.env.MP_PLATFORM_ACCESS_TOKEN);
+}
+
 export function getMercadoPagoRedirectUri(origin?: string): string {
   const configured = process.env.MP_REDIRECT_URI?.trim();
   if (configured && !isPlaceholder(configured)) {
@@ -255,4 +263,175 @@ export async function getValidProducerToken(producerId: string): Promise<string>
   });
 
   return refreshed.access_token;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     API de Pagamentos (/v1/payments)                        */
+/* -------------------------------------------------------------------------- */
+
+const MP_PAYMENTS_ENDPOINT = "https://api.mercadopago.com/v1/payments";
+
+export interface MercadoPagoPaymentResponse {
+  id: number | string;
+  status: string;
+  status_detail?: string;
+  external_reference?: string;
+  transaction_amount?: number;
+  point_of_interaction?: {
+    transaction_data?: {
+      qr_code?: string;
+      qr_code_base64?: string;
+      ticket_url?: string;
+    };
+  };
+}
+
+export interface CreateMercadoPagoPaymentInput {
+  producerId: string;
+  orderId: string;
+  amount: number;
+  applicationFee: number;
+  description: string;
+  buyerEmail: string;
+  buyerName: string;
+  paymentMethod: "PIX" | "CREDIT_CARD";
+  cardToken?: string;
+  installments?: number;
+  notificationUrl?: string;
+}
+
+export async function createMercadoPagoPayment(
+  input: CreateMercadoPagoPaymentInput
+): Promise<MercadoPagoPaymentResponse> {
+  const accessToken = await getValidProducerToken(input.producerId);
+  const nameParts = input.buyerName.trim().split(/\s+/);
+  const firstName = nameParts[0] ?? input.buyerName;
+  const lastName = nameParts.slice(1).join(" ") || firstName;
+
+  const payload: Record<string, unknown> = {
+    transaction_amount: Number(input.amount.toFixed(2)),
+    description: input.description,
+    external_reference: input.orderId,
+    payer: {
+      email: input.buyerEmail,
+      first_name: firstName,
+      last_name: lastName,
+    },
+  };
+
+  if (input.applicationFee > 0) {
+    payload.application_fee = Number(input.applicationFee.toFixed(2));
+  }
+
+  if (input.notificationUrl && input.notificationUrl.startsWith("https://")) {
+    payload.notification_url = input.notificationUrl;
+  }
+
+  if (input.paymentMethod === "PIX") {
+    payload.payment_method_id = "pix";
+  } else {
+    if (!input.cardToken) {
+      throw new Error("Token do cartão não informado para pagamento em modo real.");
+    }
+    payload.token = input.cardToken;
+    payload.installments = input.installments ?? 1;
+  }
+
+  const response = await fetch(MP_PAYMENTS_ENDPOINT, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": input.orderId,
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+
+  const data = (await response.json().catch(() => null)) as
+    | (Partial<MercadoPagoPaymentResponse> & { message?: string; error?: string })
+    | null;
+
+  if (!response.ok || !data?.id) {
+    const detail = data?.message ?? data?.error ?? `HTTP ${response.status}`;
+    throw new Error(`Erro ao criar pagamento no Mercado Pago: ${detail}`);
+  }
+
+  return data as MercadoPagoPaymentResponse;
+}
+
+export async function getMercadoPagoPayment(
+  paymentId: string,
+  accessToken: string
+): Promise<MercadoPagoPaymentResponse> {
+  const response = await fetch(`${MP_PAYMENTS_ENDPOINT}/${encodeURIComponent(paymentId)}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+
+  const data = (await response.json().catch(() => null)) as
+    | (Partial<MercadoPagoPaymentResponse> & { message?: string; error?: string })
+    | null;
+
+  if (!response.ok || !data?.id) {
+    const detail = data?.message ?? data?.error ?? `HTTP ${response.status}`;
+    throw new Error(`Erro ao consultar pagamento no Mercado Pago: ${detail}`);
+  }
+
+  return data as MercadoPagoPaymentResponse;
+}
+
+/**
+ * Gera um código Pix copia-e-cola e uma imagem SVG determinística de QR Code
+ * para demonstrações locais no Modo Demo.
+ */
+export function buildDemoPixData(orderId: string, amount: number): {
+  qrCode: string;
+  qrCodeDataUrl: string;
+} {
+  const amountStr = amount.toFixed(2);
+  const qrCode =
+    `00020126580014br.gov.bcb.pix0136demo-${orderId.slice(0, 24)}` +
+    `52040000530398654${String(amountStr.length).padStart(2, "0")}${amountStr}` +
+    `5802BR5919INFOPRODUTOS DEMO6009SAO PAULO62070503***6304DEMO`;
+
+  // Gera uma matriz 21x21 estilizada como QR Code a partir do hash do orderId
+  const hash = createHash("sha256").update(orderId).digest();
+  const size = 21;
+  const rects: string[] = [];
+
+  const isFinder = (r: number, c: number) =>
+    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      let filled = false;
+      if (isFinder(r, c)) {
+        const lr = r >= size - 7 ? r - (size - 7) : r;
+        const lc = c >= size - 7 ? c - (size - 7) : c;
+        filled =
+          lr === 0 ||
+          lr === 6 ||
+          lc === 0 ||
+          lc === 6 ||
+          (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+      } else {
+        const idx = r * size + c;
+        const byte = hash[idx % hash.length];
+        filled = ((byte >> (idx % 8)) & 1) === 1;
+      }
+      if (filled) {
+        rects.push(`<rect x="${c + 2}" y="${r + 2}" width="1" height="1" fill="#0f172a"/>`);
+      }
+    }
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size + 4} ${size + 4}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#ffffff"/>${rects.join("")}</svg>`;
+  const qrCodeDataUrl = `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
+
+  return { qrCode, qrCodeDataUrl };
 }

@@ -39,7 +39,7 @@ async function PlanContent() {
       key: "FREE" as const,
       title: free.label,
       price: "Grátis",
-      subtitle: `${free.feePercent}% de taxa por venda (split automático)`,
+      subtitle: `${free.feeSummary} por venda (split automático)`,
       features: [
         `Até ${free.productLimit} produtos`,
         "Hospedagem de arquivos e área de membros",

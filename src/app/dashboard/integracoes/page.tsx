@@ -4,11 +4,16 @@ import { CheckIcon, LinkIcon } from "@/components/icons";
 import { Card, Notice, PageHeader, PageSkeleton, buttonStyles } from "@/components/ui/dashboard";
 import { FormAlert } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
-import { getMercadoPagoRedirectUri, isMercadoPagoConfigured } from "@/lib/mercadopago";
+import {
+  getMercadoPagoRedirectUri,
+  isMercadoPagoConfigured,
+  isMercadoPagoDemoMode,
+} from "@/lib/mercadopago";
 import { PLAN_DETAILS } from "@/lib/plans";
 import { getCurrentProducer } from "@/lib/session";
 import {
   CopyRedirectUriButton,
+  DemoConnectMercadoPagoButton,
   DisconnectMercadoPagoButton,
 } from "./mercado-pago-actions";
 
@@ -48,6 +53,7 @@ async function IntegrationsContent({
   const [user, query] = await Promise.all([getCurrentProducer(), searchParams]);
   const plan = PLAN_DETAILS[user.planType];
   const configured = isMercadoPagoConfigured();
+  const demoMode = isMercadoPagoDemoMode();
   const redirectUri = getMercadoPagoRedirectUri();
 
   const statusParam = typeof query.status === "string" ? query.status : undefined;
@@ -138,7 +144,7 @@ async function IntegrationsContent({
             "Autorização via OAuth 2.0 oficial do Mercado Pago (sem compartilhar sua senha).",
             "Tokens armazenados com criptografia AES-256-GCM e renovados automaticamente antes de expirar.",
             user.planType === "FREE"
-              ? `No ${plan.label}, a taxa da plataforma (${plan.feePercent}%) é aplicada automaticamente via split.`
+              ? `No ${plan.label}, a taxa da plataforma (${plan.feeSummary}) é aplicada automaticamente via split.`
               : `No ${plan.label}, a taxa da plataforma é 0% — você recebe o valor integral descontando apenas as tarifas do Mercado Pago.`,
           ].map((item) => (
             <li key={item} className="flex gap-2.5">
@@ -149,10 +155,19 @@ async function IntegrationsContent({
         </ul>
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
-          {/* Usamos <a> padrão pois o endpoint retorna redirect externo para auth.mercadopago.com */}
-          <a href="/api/mercadopago/oauth/connect" className={buttonStyles.primary}>
-            {user.isMercadoPagoConnected ? "Reconectar Mercado Pago" : "Conectar Mercado Pago"}
-          </a>
+          {demoMode ? (
+            <>
+              <DemoConnectMercadoPagoButton isConnected={user.isMercadoPagoConnected} />
+              <a href="/api/mercadopago/oauth/connect" className={buttonStyles.secondary}>
+                OAuth Real (requer chaves)
+              </a>
+            </>
+          ) : (
+            /* Usamos <a> padrão pois o endpoint retorna redirect externo para auth.mercadopago.com */
+            <a href="/api/mercadopago/oauth/connect" className={buttonStyles.primary}>
+              {user.isMercadoPagoConnected ? "Reconectar Mercado Pago" : "Conectar Mercado Pago"}
+            </a>
+          )}
           {user.isMercadoPagoConnected ? <DisconnectMercadoPagoButton /> : null}
         </div>
       </Card>
