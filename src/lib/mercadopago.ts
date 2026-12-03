@@ -435,3 +435,128 @@ export function buildDemoPixData(orderId: string, amount: number): {
 
   return { qrCode, qrCodeDataUrl };
 }
+
+/* -------------------------------------------------------------------------- */
+/*                  Assinaturas SaaS (/preapproval — Plano PRO)               */
+/* -------------------------------------------------------------------------- */
+
+const MP_PREAPPROVAL_ENDPOINT = "https://api.mercadopago.com/preapproval";
+
+export interface MercadoPagoPreapprovalResponse {
+  id: string;
+  status: string;
+  init_point?: string;
+  sandbox_init_point?: string;
+  external_reference?: string;
+  payer_email?: string;
+}
+
+function getPlatformAccessToken(): string {
+  const token = process.env.MP_PLATFORM_ACCESS_TOKEN?.trim();
+  if (!token || isPlaceholder(token)) {
+    throw new Error("MP_PLATFORM_ACCESS_TOKEN não configurado.");
+  }
+  return token;
+}
+
+export async function createMercadoPagoSubscription(input: {
+  userId: string;
+  payerEmail: string;
+  backUrl: string;
+  amount: number;
+}): Promise<MercadoPagoPreapprovalResponse> {
+  const token = getPlatformAccessToken();
+
+  const response = await fetch(MP_PREAPPROVAL_ENDPOINT, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      reason: "Assinatura Plano PRO — Infoprodutos",
+      external_reference: input.userId,
+      payer_email: input.payerEmail,
+      back_url: input.backUrl,
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: "months",
+        transaction_amount: Number(input.amount.toFixed(2)),
+        currency_id: "BRL",
+      },
+    }),
+    cache: "no-store",
+  });
+
+  const data = (await response.json().catch(() => null)) as
+    | (Partial<MercadoPagoPreapprovalResponse> & { message?: string; error?: string })
+    | null;
+
+  if (!response.ok || !data?.id) {
+    const detail = data?.message ?? data?.error ?? `HTTP ${response.status}`;
+    throw new Error(`Erro ao criar assinatura no Mercado Pago: ${detail}`);
+  }
+
+  return data as MercadoPagoPreapprovalResponse;
+}
+
+export async function getMercadoPagoSubscription(
+  preapprovalId: string
+): Promise<MercadoPagoPreapprovalResponse> {
+  const token = getPlatformAccessToken();
+
+  const response = await fetch(
+    `${MP_PREAPPROVAL_ENDPOINT}/${encodeURIComponent(preapprovalId)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    }
+  );
+
+  const data = (await response.json().catch(() => null)) as
+    | (Partial<MercadoPagoPreapprovalResponse> & { message?: string; error?: string })
+    | null;
+
+  if (!response.ok || !data?.id) {
+    const detail = data?.message ?? data?.error ?? `HTTP ${response.status}`;
+    throw new Error(`Erro ao consultar assinatura no Mercado Pago: ${detail}`);
+  }
+
+  return data as MercadoPagoPreapprovalResponse;
+}
+
+export async function cancelMercadoPagoSubscription(
+  preapprovalId: string
+): Promise<MercadoPagoPreapprovalResponse> {
+  const token = getPlatformAccessToken();
+
+  const response = await fetch(
+    `${MP_PREAPPROVAL_ENDPOINT}/${encodeURIComponent(preapprovalId)}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ status: "cancelled" }),
+      cache: "no-store",
+    }
+  );
+
+  const data = (await response.json().catch(() => null)) as
+    | (Partial<MercadoPagoPreapprovalResponse> & { message?: string; error?: string })
+    | null;
+
+  if (!response.ok || !data?.id) {
+    const detail = data?.message ?? data?.error ?? `HTTP ${response.status}`;
+    throw new Error(`Erro ao cancelar assinatura no Mercado Pago: ${detail}`);
+  }
+
+  return data as MercadoPagoPreapprovalResponse;
+}

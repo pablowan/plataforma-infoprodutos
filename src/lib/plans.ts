@@ -5,6 +5,7 @@ export const FREE_PRODUCT_LIMIT = 3;
 
 export const FREE_FEE_PERCENT = 2.99;
 export const FREE_FEE_FIXED = 1.0;
+export const PRO_MONTHLY_PRICE = 67.0;
 
 /**
  * Valores comerciais exibidos na UI.
@@ -33,7 +34,7 @@ export const PLAN_DETAILS: Record<
     feePercent: 0,
     fixedFee: 0,
     feeSummary: "0% (taxa zero)",
-    monthlyPrice: 49.9,
+    monthlyPrice: PRO_MONTHLY_PRICE,
     productLimit: null,
   },
 };

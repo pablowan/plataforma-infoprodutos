@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import type { PlanStatus } from "@prisma/client";
 import { Suspense } from "react";
 import { CheckIcon } from "@/components/icons";
 import { PlanBadge } from "@/components/plan-badge";
-import { Card, PageHeader, PageSkeleton, buttonStyles } from "@/components/ui/dashboard";
+import { Card, Notice, PageHeader, PageSkeleton } from "@/components/ui/dashboard";
+import { FormAlert } from "@/components/ui/field";
 import { formatBRL } from "@/lib/format";
+import { isMercadoPagoDemoMode } from "@/lib/mercadopago";
 import { PLAN_DETAILS } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { getCurrentProducer } from "@/lib/session";
-import type { PlanStatus } from "@prisma/client";
+import { CancelSubscriptionButton, SubscribeProButton } from "./plan-actions";
 
 export const metadata: Metadata = { title: "Meu Plano" };
 
@@ -17,22 +20,33 @@ const STATUS_LABELS: Record<PlanStatus, string> = {
   CANCELED: "Cancelado",
 };
 
-export default function PlanPage() {
+export default function PlanPage({ searchParams }: PageProps<"/dashboard/plano">) {
   return (
     <>
-      <PageHeader title="Meu Plano" description="Compare os planos e escolha o melhor para o seu negócio." />
+      <PageHeader
+        title="Meu Plano"
+        description="Compare os planos e escolha a melhor estrutura de taxas para o seu negócio."
+      />
       <Suspense fallback={<PageSkeleton rows={2} />}>
-        <PlanContent />
+        <PlanContent searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function PlanContent() {
-  const user = await getCurrentProducer();
+async function PlanContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [user, query] = await Promise.all([getCurrentProducer(), searchParams]);
   const productCount = await prisma.product.count({ where: { producerId: user.id } });
+  const demoMode = isMercadoPagoDemoMode();
   const free = PLAN_DETAILS.FREE;
   const pro = PLAN_DETAILS.PRO;
+
+  const statusParam = typeof query.status === "string" ? query.status : undefined;
+  const isProActive = user.planType === "PRO" && user.planStatus === "ACTIVE";
 
   const plans = [
     {
@@ -62,21 +76,57 @@ async function PlanContent() {
 
   return (
     <div className="space-y-6">
+      {statusParam === "activated" ? (
+        <FormAlert tone="success">
+          Plano PRO ativado com sucesso! Suas próximas vendas terão taxa zero da plataforma e
+          produtos ilimitados.
+        </FormAlert>
+      ) : null}
+
+      {statusParam === "subscribed" ? (
+        <FormAlert tone="success">
+          Assinatura enviada ao Mercado Pago! Assim que o pagamento for confirmado via webhook, seu
+          Plano PRO será ativado automaticamente.
+        </FormAlert>
+      ) : null}
+
+      {statusParam === "canceled" ? (
+        <FormAlert tone="success">
+          Assinatura cancelada. Sua conta voltou para o Plano FREE.
+        </FormAlert>
+      ) : null}
+
+      {demoMode ? (
+        <Notice tone="info" title="Modo Teste (Demo) ativo para assinaturas">
+          Como as chaves reais do Mercado Pago ainda não estão no <code>.env</code>, você pode
+          ativar e cancelar o Plano PRO em 1 clique para testar o comportamento de taxas e limites.
+        </Notice>
+      ) : null}
+
       <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
           <p className="text-sm text-slate-500">Plano atual</p>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <PlanBadge planType={user.planType} />
             <span className="text-sm text-slate-600">Status: {STATUS_LABELS[user.planStatus]}</span>
+            {user.mpSubscriptionId ? (
+              <span className="font-mono text-xs text-slate-400">
+                Assinatura: {user.mpSubscriptionId}
+              </span>
+            ) : null}
           </div>
         </div>
-        <p className="text-sm text-slate-600">
-          Produtos cadastrados:{" "}
-          <strong className="text-slate-900">
-            {productCount}
-            {user.planType === "FREE" ? ` / ${free.productLimit}` : ""}
-          </strong>
-        </p>
+
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <p className="text-sm text-slate-600">
+            Produtos cadastrados:{" "}
+            <strong className="text-slate-900">
+              {productCount}
+              {user.planType === "FREE" ? ` / ${free.productLimit}` : " (ilimitado)"}
+            </strong>
+          </p>
+          {isProActive ? <CancelSubscriptionButton /> : null}
+        </div>
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -96,7 +146,9 @@ async function PlanContent() {
                   </span>
                 ) : null}
               </div>
-              <p className="mt-4 text-3xl font-semibold tracking-tight text-slate-900">{plan.price}</p>
+              <p className="mt-4 text-3xl font-semibold tracking-tight text-slate-900">
+                {plan.price}
+              </p>
               <p className="mt-1 text-sm text-slate-500">{plan.subtitle}</p>
               <ul className="mt-6 flex-1 space-y-3 text-sm text-slate-600">
                 {plan.features.map((feature) => (
@@ -106,14 +158,9 @@ async function PlanContent() {
                   </li>
                 ))}
               </ul>
-              {plan.key === "PRO" && !current ? (
-                <div className="mt-6 space-y-2">
-                  <button type="button" disabled className={`${buttonStyles.primary} w-full`}>
-                    Fazer upgrade para o PRO
-                  </button>
-                  <p className="text-center text-xs text-slate-500">
-                    A assinatura via Mercado Pago será habilitada na próxima fase.
-                  </p>
+              {plan.key === "PRO" && !isProActive ? (
+                <div className="mt-6">
+                  <SubscribeProButton demoMode={demoMode} />
                 </div>
               ) : null}
             </Card>

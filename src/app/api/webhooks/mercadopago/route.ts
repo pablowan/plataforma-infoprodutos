@@ -1,7 +1,11 @@
 import type { OrderStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
-import { getMercadoPagoPayment, getValidProducerToken } from "@/lib/mercadopago";
+import {
+  getMercadoPagoPayment,
+  getMercadoPagoSubscription,
+  getValidProducerToken,
+} from "@/lib/mercadopago";
 import { prisma } from "@/lib/prisma";
 
 interface MercadoPagoWebhookBody {
@@ -54,8 +58,8 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true, ignored: true });
   }
 
-  const paymentId = String(resourceId);
-  const eventId = body.id ? `mp_${String(body.id)}_${action}` : `mp_${type}_${paymentId}_${action}`;
+  const idStr = String(resourceId);
+  const eventId = body.id ? `mp_${String(body.id)}_${action}` : `mp_${type}_${idStr}_${action}`;
 
   // Idempotência: ignora eventos já processados
   const existingEvent = await prisma.webhookEvent.findUnique({
@@ -67,6 +71,77 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true, duplicate: true });
   }
 
+  // 1) Eventos de assinatura SaaS (Plano PRO — preapproval)
+  if (type === "subscription_preapproval" || type === "preapproval") {
+    try {
+      const subscription = await getMercadoPagoSubscription(idStr);
+      const subStatus = subscription.status.toLowerCase();
+
+      const targetUser =
+        (await prisma.user.findFirst({
+          where: { mpSubscriptionId: subscription.id },
+          select: { id: true },
+        })) ??
+        (subscription.external_reference
+          ? await prisma.user.findUnique({
+              where: { id: subscription.external_reference },
+              select: { id: true },
+            })
+          : null);
+
+      const shouldActivate = subStatus === "authorized" || subStatus === "active";
+      const shouldCancel = subStatus === "paused" || subStatus === "cancelled";
+
+      await prisma.$transaction(async (tx) => {
+        await tx.webhookEvent.create({
+          data: {
+            eventId,
+            type,
+            payload: JSON.stringify({
+              webhook: body,
+              subscriptionId: subscription.id,
+              subscriptionStatus: subscription.status,
+            }),
+          },
+        });
+
+        if (targetUser && shouldActivate) {
+          await tx.user.update({
+            where: { id: targetUser.id },
+            data: {
+              planType: "PRO",
+              planStatus: "ACTIVE",
+              mpSubscriptionId: subscription.id,
+            },
+          });
+        } else if (targetUser && shouldCancel) {
+          await tx.user.update({
+            where: { id: targetUser.id },
+            data: {
+              planType: "FREE",
+              planStatus: "CANCELED",
+            },
+          });
+        }
+      });
+
+      if (targetUser) {
+        revalidatePath("/dashboard", "layout");
+      }
+
+      return Response.json({
+        ok: true,
+        type,
+        userId: targetUser?.id ?? null,
+        subscriptionStatus: subscription.status,
+      });
+    } catch (error) {
+      console.error("Erro ao processar webhook de assinatura:", error);
+      return Response.json({ error: "Falha ao processar webhook de assinatura." }, { status: 500 });
+    }
+  }
+
+  // 2) Outros tipos não suportados
   if (type !== "payment") {
     await prisma.webhookEvent.create({
       data: {
@@ -78,7 +153,8 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true, ignored: true });
   }
 
-  // Busca o pedido correspondente para usar o token do produtor dono da venda
+  // 3) Eventos de pagamento (vendas de infoprodutos)
+  const paymentId = idStr;
   const existingOrder = await prisma.order.findUnique({
     where: { mpPaymentId: paymentId },
     select: { id: true, producerId: true },
