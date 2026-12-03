@@ -1,7 +1,7 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { CheckIcon, CopyIcon } from "@/components/icons";
 
 export function CopyCheckoutLink({ slug, compact = false }: { slug: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
@@ -21,14 +21,14 @@ export function CopyCheckoutLink({ slug, compact = false }: { slug: string; comp
     <button
       type="button"
       onClick={handleCopy}
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
         copied
           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
       }`}
       title={`/checkout/${slug}`}
     >
-      {copied ? <CheckIcon width={14} height={14} /> : <CopyIcon width={14} height={14} />}
+      {copied ? <Check size={14} strokeWidth={2.2} /> : <Copy size={14} strokeWidth={1.9} />}
       {copied ? "Link copiado!" : compact ? "Copiar link" : "Copiar link de checkout"}
     </button>
   );

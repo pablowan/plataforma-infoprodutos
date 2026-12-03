@@ -1,7 +1,8 @@
+import type { OrderStatus } from "@prisma/client";
+import { ArrowUpRight, CheckCircle2, Package, Plus, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BoxIcon, ChartIcon, CheckIcon } from "@/components/icons";
 import { Card, Notice, PageHeader, PageSkeleton, buttonStyles } from "@/components/ui/dashboard";
 import {
   ORDER_STATUS_LABELS,
@@ -16,14 +17,22 @@ import { getCurrentProducer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Visão Geral" };
 
+const STATUS_STYLES: Record<OrderStatus, string> = {
+  APPROVED: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200",
+  PENDING: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200",
+  REJECTED: "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200",
+  REFUNDED: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200",
+};
+
 export default function DashboardOverviewPage() {
   return (
     <>
       <PageHeader
         title="Visão Geral"
-        description="Acompanhe o desempenho das suas vendas e produtos."
+        description="Acompanhe seu faturamento, vendas aprovadas e produtos ativos em tempo real."
         actions={
           <Link href="/dashboard/produtos/novo" className={buttonStyles.primary}>
+            <Plus size={16} strokeWidth={2.3} />
             Novo produto
           </Link>
         }
@@ -48,7 +57,7 @@ async function OverviewContent() {
     prisma.order.findMany({
       where: { producerId: user.id },
       orderBy: { createdAt: "desc" },
-      take: 5,
+      take: 6,
       include: { product: { select: { title: true } } },
     }),
   ]);
@@ -60,16 +69,18 @@ async function OverviewContent() {
     {
       label: "Total Vendido",
       value: formatBRL(totalSold),
-      hint: `Líquido estimado: ${formatBRL(totalSold - totalFees)}`,
-      icon: ChartIcon,
-      accent: "bg-emerald-50 text-emerald-600",
+      hint: `Líquido estimado: ${formatBRL(Math.max(0, totalSold - totalFees))}`,
+      icon: TrendingUp,
+      accent: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100",
+      highlight: true,
     },
     {
       label: "Vendas Aprovadas",
       value: approvedAgg._count._all.toLocaleString("pt-BR"),
-      hint: "Pagamentos confirmados",
-      icon: CheckIcon,
-      accent: "bg-indigo-50 text-indigo-600",
+      hint: "Pagamentos confirmados com acesso liberado",
+      icon: CheckCircle2,
+      accent: "bg-slate-100 text-slate-700 ring-1 ring-slate-200/70",
+      highlight: false,
     },
     {
       label: "Produtos Ativos",
@@ -78,8 +89,9 @@ async function OverviewContent() {
         user.planType === "FREE"
           ? `Limite do ${PLAN_DETAILS.FREE.label}: ${PLAN_DETAILS.FREE.productLimit} produtos`
           : "Produtos ilimitados no Plano PRO",
-      icon: BoxIcon,
-      accent: "bg-amber-50 text-amber-600",
+      icon: Package,
+      accent: "bg-slate-100 text-slate-700 ring-1 ring-slate-200/70",
+      highlight: false,
     },
   ];
 
@@ -88,15 +100,15 @@ async function OverviewContent() {
       {!user.isMercadoPagoConnected ? (
         <Notice
           tone="warning"
-          title="Conecte sua conta do Mercado Pago"
+          title="Conecte sua conta do Mercado Pago para começar a vender"
           action={
             <Link href="/dashboard/integracoes" className={buttonStyles.primary}>
               Conectar agora
             </Link>
           }
         >
-          Sem a integração você ainda não consegue receber pagamentos via Pix e cartão. A conexão
-          leva menos de um minuto.
+          Sem a integração OAuth (ou Conta Demo em modo teste), seus links de checkout ficam
+          temporariamente indisponíveis.
         </Notice>
       ) : null}
 
@@ -104,14 +116,22 @@ async function OverviewContent() {
         {metrics.map((metric) => {
           const Icon = metric.icon;
           return (
-            <Card key={metric.label} className="p-5">
-              <div className="flex items-start justify-between">
+            <Card key={metric.label} className="p-5 transition hover:border-slate-300/90">
+              <div className="flex items-start justify-between gap-3">
                 <div className="space-y-2">
-                  <p className="text-sm font-medium text-slate-500">{metric.label}</p>
-                  <p className="text-2xl font-semibold tracking-tight text-slate-900">{metric.value}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    {metric.label}
+                  </p>
+                  <p
+                    className={`font-display text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${
+                      metric.highlight ? "text-emerald-600" : "text-slate-900"
+                    }`}
+                  >
+                    {metric.value}
+                  </p>
                 </div>
-                <span className={`grid size-10 place-items-center rounded-xl ${metric.accent}`}>
-                  <Icon />
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${metric.accent}`}>
+                  <Icon size={20} />
                 </span>
               </div>
               <p className="mt-3 text-xs text-slate-500">{metric.hint}</p>
@@ -120,30 +140,47 @@ async function OverviewContent() {
         })}
       </div>
 
-      <Card>
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="font-semibold text-slate-900">Últimas vendas</h2>
-          <Link href="/dashboard/vendas" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-            Ver todas
+      <Card className="overflow-hidden">
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <h2 className="font-display text-base font-bold text-slate-900">Últimas vendas</h2>
+          <Link
+            href="/dashboard/vendas"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+          >
+            Ver relatório completo
+            <ArrowUpRight size={14} />
           </Link>
         </div>
         {recentOrders.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
-            Nenhuma venda ainda. Compartilhe o link de checkout dos seus produtos para começar.
-          </p>
+          <div className="px-6 py-12 text-center">
+            <p className="text-sm font-medium text-slate-700">Nenhuma venda registrada ainda</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Compartilhe o link de checkout dos seus produtos para começar a receber.
+            </p>
+          </div>
         ) : (
           <ul className="divide-y divide-slate-100">
             {recentOrders.map((order) => (
-              <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
+              <li
+                key={order.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-sm transition hover:bg-slate-50/70"
+              >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-slate-900">{order.product.title}</p>
+                  <p className="truncate font-semibold text-slate-900">{order.product.title}</p>
                   <p className="text-xs text-slate-500">
-                    {order.buyerName} · {PAYMENT_METHOD_LABELS[order.paymentMethod]} · {formatDate(order.createdAt)}
+                    {order.buyerName} · {PAYMENT_METHOD_LABELS[order.paymentMethod]} ·{" "}
+                    {formatDate(order.createdAt)}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="font-semibold text-slate-900">{formatBRL(order.amount)}</p>
-                  <p className="text-xs text-slate-500">{ORDER_STATUS_LABELS[order.status]}</p>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLES[order.status]}`}
+                  >
+                    {ORDER_STATUS_LABELS[order.status]}
+                  </span>
+                  <span className="font-display font-bold tabular-nums text-slate-900">
+                    {formatBRL(order.amount)}
+                  </span>
                 </div>
               </li>
             ))}

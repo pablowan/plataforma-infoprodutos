@@ -38,9 +38,9 @@ export type ProductContentItem = {
 type AddTab = "FILE" | "VIDEO_EMBED" | "TEXT";
 
 const TYPE_META: Record<ContentType, { label: string; badgeClass: string }> = {
-  FILE: { label: "Arquivo", badgeClass: "bg-indigo-50 text-indigo-700" },
-  VIDEO_EMBED: { label: "Vídeo", badgeClass: "bg-violet-50 text-violet-700" },
-  TEXT: { label: "Texto", badgeClass: "bg-amber-50 text-amber-700" },
+  FILE: { label: "Arquivo", badgeClass: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200" },
+  VIDEO_EMBED: { label: "Vídeo", badgeClass: "bg-slate-900 text-white" },
+  TEXT: { label: "Texto", badgeClass: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200" },
 };
 
 function stripExtension(name: string): string {
@@ -222,9 +222,9 @@ export function ContentManager({
                     setActiveTab(tab.id);
                     setError(null);
                   }}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                     active
-                      ? "bg-indigo-600 text-white shadow-sm"
+                      ? "bg-slate-900 text-white shadow-xs"
                       : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"
                   }`}
                 >
@@ -255,7 +255,7 @@ export function ContentManager({
               </div>
 
               <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white px-6 py-8 text-center">
-                <UploadIcon className="text-indigo-500" width={28} height={28} />
+                <UploadIcon className="text-emerald-600" width={28} height={28} />
                 <p className="mt-2 text-sm font-medium text-slate-900">
                   {uploading
                     ? `Enviando arquivos... ${uploadProgress}%`

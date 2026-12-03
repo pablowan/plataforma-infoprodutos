@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { signupAction, type AuthFormState } from "@/app/actions/auth";
@@ -33,7 +34,7 @@ export function SignupForm() {
         error={state.fieldErrors?.email}
         required
       />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Senha"
           name="password"
@@ -57,19 +58,21 @@ export function SignupForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-70"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {pending ? "Criando conta..." : "Criar conta grátis"}
+        {pending ? "Criando sua conta..." : "Criar Conta Grátis"}
+        <ArrowRight size={16} />
       </button>
 
       <p className="text-center text-xs text-slate-500">
-        Sua conta começa no <strong>Plano FREE</strong>: sem mensalidade, com taxa por venda.
+        Você começa no <strong className="text-slate-700">Plano FREE</strong> (sem mensalidade) e
+        pode migrar para o PRO quando quiser.
       </p>
 
       <p className="text-center text-sm text-slate-600">
         Já tem conta?{" "}
-        <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
-          Entrar
+        <Link href="/login" className="font-semibold text-emerald-600 hover:text-emerald-700">
+          Entrar no painel
         </Link>
       </p>
     </form>

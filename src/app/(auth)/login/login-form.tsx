@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
@@ -40,15 +41,16 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-70"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {pending ? "Entrando..." : "Entrar"}
+        {pending ? "Entrando..." : "Entrar no Painel"}
+        <ArrowRight size={16} />
       </button>
 
       <p className="text-center text-sm text-slate-600">
         Ainda não tem conta?{" "}
-        <Link href="/cadastro" className="font-semibold text-indigo-600 hover:text-indigo-700">
-          Crie grátis
+        <Link href="/cadastro" className="font-semibold text-emerald-600 hover:text-emerald-700">
+          Criar conta grátis
         </Link>
       </p>
     </form>

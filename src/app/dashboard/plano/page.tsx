@@ -136,24 +136,54 @@ async function PlanContent({
           return (
             <Card
               key={plan.key}
-              className={`flex flex-col p-6 ${highlight ? "border-indigo-300 ring-2 ring-indigo-100" : ""}`}
+              className={`flex flex-col p-6 ${
+                highlight
+                  ? "border-emerald-500/40 bg-[#0F172A] text-white shadow-lg shadow-slate-900/10"
+                  : ""
+              }`}
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-slate-900">{plan.title}</h2>
+                <h2
+                  className={`font-display text-lg font-bold ${
+                    highlight ? "text-white" : "text-slate-900"
+                  }`}
+                >
+                  {plan.title}
+                </h2>
                 {current ? (
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      highlight
+                        ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/30"
+                        : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                    }`}
+                  >
                     Seu plano
                   </span>
                 ) : null}
               </div>
-              <p className="mt-4 text-3xl font-semibold tracking-tight text-slate-900">
+              <p
+                className={`mt-4 font-display text-3xl font-extrabold tracking-tight tabular-nums ${
+                  highlight ? "text-white" : "text-slate-900"
+                }`}
+              >
                 {plan.price}
               </p>
-              <p className="mt-1 text-sm text-slate-500">{plan.subtitle}</p>
-              <ul className="mt-6 flex-1 space-y-3 text-sm text-slate-600">
+              <p className={`mt-1 text-sm ${highlight ? "text-emerald-300" : "text-slate-500"}`}>
+                {plan.subtitle}
+              </p>
+              <ul
+                className={`mt-6 flex-1 space-y-3 text-sm ${
+                  highlight ? "text-slate-300" : "text-slate-600"
+                }`}
+              >
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex gap-3">
-                    <CheckIcon className="mt-0.5 shrink-0 text-emerald-500" width={18} height={18} />
+                    <CheckIcon
+                      className={`mt-0.5 shrink-0 ${highlight ? "text-emerald-400" : "text-emerald-600"}`}
+                      width={18}
+                      height={18}
+                    />
                     {feature}
                   </li>
                 ))}

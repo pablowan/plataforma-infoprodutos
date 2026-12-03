@@ -200,10 +200,10 @@ export function ProductForm({ product }: { product?: EditableProduct }) {
                 rows={4}
                 defaultValue={product?.description ?? ""}
                 placeholder="Explique o que o comprador vai receber e quais resultados o produto entrega."
-                className={`block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-4 ${
+                className={`block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:ring-4 ${
                   state.fieldErrors?.description
-                    ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                    : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100"
+                    : "border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/15"
                 }`}
                 required
               />
@@ -227,10 +227,10 @@ export function ProductForm({ product }: { product?: EditableProduct }) {
                     inputMode="numeric"
                     value={formatCentsToBRL(priceCents)}
                     onChange={(event) => setPriceCents(parsePriceToCents(event.target.value))}
-                    className={`block w-full rounded-lg border bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 shadow-sm outline-none transition focus:ring-4 ${
+                    className={`block w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm font-semibold tabular-nums text-slate-900 shadow-xs outline-none transition focus:ring-4 ${
                       state.fieldErrors?.price
-                        ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                        : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100"
+                        : "border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/15"
                     }`}
                   />
                 </div>
@@ -248,7 +248,7 @@ export function ProductForm({ product }: { product?: EditableProduct }) {
                       type="checkbox"
                       name="active"
                       defaultChecked={product?.active ?? true}
-                      className="size-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="size-4 rounded border-slate-300 text-emerald-600 accent-emerald-600 focus:ring-emerald-500"
                     />
                     Produto ativo (disponível no checkout)
                   </label>
@@ -269,7 +269,7 @@ export function ProductForm({ product }: { product?: EditableProduct }) {
                   key={option.value}
                   className={`cursor-pointer rounded-xl border p-4 transition ${
                     selected
-                      ? "border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-100"
+                      ? "border-emerald-500 bg-emerald-50/50 ring-2 ring-emerald-500/15"
                       : "border-slate-200 bg-white hover:border-slate-300"
                   }`}
                 >
@@ -280,7 +280,7 @@ export function ProductForm({ product }: { product?: EditableProduct }) {
                       value={option.value}
                       checked={selected}
                       onChange={() => setDeliveryType(option.value)}
-                      className="text-indigo-600 focus:ring-indigo-500"
+                      className="accent-emerald-600 focus:ring-emerald-500"
                     />
                     <span className="text-sm font-semibold text-slate-900">{option.label}</span>
                   </div>

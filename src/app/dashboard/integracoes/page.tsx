@@ -183,7 +183,7 @@ async function IntegrationsContent({
             href="https://www.mercadopago.com.br/developers/panel/app"
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-indigo-600 hover:underline"
+            className="font-semibold text-emerald-600 hover:underline"
           >
             Mercado Pago Developers
           </a>
