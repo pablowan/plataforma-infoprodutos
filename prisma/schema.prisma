@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PRODUCER
+  BUYER
+  ADMIN
+}
+
+enum PlanType {
+  FREE
+  PRO
+}
+
+enum PlanStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum DeliveryType {
+  FILE_DOWNLOAD
+  COURSE_AREA
+  EXTERNAL_LINK
+}
+
+enum ContentType {
+  FILE
+  VIDEO_EMBED
+  TEXT
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+}
+
+enum OrderStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REFUNDED
+}
+
+model User {
+  id               String     @id @default(cuid())
+  name             String
+  email            String     @unique
+  passwordHash     String
+  role             UserRole   @default(PRODUCER)
+  planType         PlanType   @default(FREE)
+  planStatus       PlanStatus @default(ACTIVE)
+  mpSubscriptionId String?
+  mpUserId           String?
+  mpAccessToken    String?
+  mpRefreshToken   String?
+  mpTokenExpiresAt DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  products       Product[]
+  producerOrders Order[]   @relation("ProducerOrders")
+}
+
+model Product {
+  id           String       @id @default(cuid())
+  producerId   String
+  title        String
+  slug         String       @unique
+  description  String
+  price        Decimal
+  coverUrl     String?
+  deliveryType DeliveryType @default(FILE_DOWNLOAD)
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+
+  producer User             @relation(fields: [producerId], references: [id], onDelete: Cascade)
+  contents ProductContent[]
+  orders   Order[]
+
+  @@index([producerId])
+}
+
+model ProductContent {
+  id          String      @id @default(cuid())
+  productId   String
+  title       String
+  type        ContentType
+  fileUrl     String?
+  fileName    String?
+  fileSize    Int?
+  textContent String?
+  orderIndex  Int         @default(0)
+  createdAt   DateTime    @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, orderIndex])
+}
+
+model Order {
+  id                String        @id @default(cuid())
+  productId         String
+  producerId        String
+  buyerEmail        String
+  buyerName         String
+  amount            Decimal
+  platformFeeAmount Decimal       @default(0)
+  paymentMethod     PaymentMethod
+  mpPaymentId       String?       @unique
+  status            OrderStatus   @default(PENDING)
+  accessToken       String        @unique @default(cuid())
+  createdAt         DateTime      @default(now())
+
+  product  Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  producer User    @relation("ProducerOrders", fields: [producerId], references: [id], onDelete: Restrict)
+
+  @@index([producerId, status])
+  @@index([productId])
+  @@index([buyerEmail])
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  type        String
+  payload     String
+  processedAt DateTime @default(now())
+}
